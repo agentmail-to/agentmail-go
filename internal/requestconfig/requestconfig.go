@@ -446,6 +446,10 @@ func (cfg *RequestConfig) Execute() (err error) {
 
 		res, err = handler(req)
 		if ctx != nil && ctx.Err() != nil {
+			// Cancellation can race with a successful response before handoff.
+			if err == nil && res != nil && res.Body != nil {
+				_ = res.Body.Close()
+			}
 			return ctx.Err()
 		}
 		if !shouldRetry(cfg.Request, res) || retryCount >= cfg.MaxRetries {
@@ -511,6 +515,15 @@ func (cfg *RequestConfig) Execute() (err error) {
 			return err
 		}
 		return &aerr
+	}
+
+	// No caller can close this body. A nil destination promises no reads,
+	// so don't drain a potentially unbounded stream.
+	if cfg.ResponseBodyInto == nil && cfg.ResponseInto == nil {
+		if res.Body != nil {
+			_ = res.Body.Close()
+		}
+		return nil
 	}
 
 	_, intoCustomResponseBody := cfg.ResponseBodyInto.(**http.Response)

@@ -103,7 +103,9 @@ func NewClient(opts ...option.RequestOption) (r Client) {
 //     body.
 //   - A pointer to any other type uses this library's default JSON decoding, which
 //     respects UnmarshalJSON if it is defined on the type.
-//   - A nil value will not read the response body.
+//   - A nil value closes the successful response body without reading it unless
+//     a response option supplies a destination. Callers receiving a raw response
+//     are responsible for closing its body.
 //
 // For even greater flexibility, see [option.WithResponseInto] and
 // [option.WithResponseBodyInto].
